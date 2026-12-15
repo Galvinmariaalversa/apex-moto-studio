@@ -338,10 +338,11 @@ function Dust({ light }: { light: number }) {
   );
 }
 const aberration = new T.Vector2(0.00038, 0.00029);
-export default function Scene(props: Props) {
+export default function Scene(props: Props & { visible: boolean }) {
   const [limited, setLimited] = useState(false);
   return (
     <Canvas
+      frameloop={props.visible ? "always" : "never"}
       dpr={limited ? 1 : [1, 2]}
       gl={{ alpha: true, antialias: true }}
       camera={{ fov: 31, near: 0.04, far: 70 }}

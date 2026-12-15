@@ -1,6 +1,6 @@
 # APEX MOTO
 
-Open APEX-MOTO.html in a current WebGL 2 browser with hardware acceleration. All stock models, scripts, styles and fonts are included. Scroll or use chapter links to move the camera. In Collection, drag horizontally to orbit. On desktop, drag vertically to tilt. Use Configure to change models, paint and lighting.
+Open APEX-MOTO-Landing.html in a current WebGL 2 browser with hardware acceleration. All stock models, scripts, styles and fonts are included. Scroll or use chapter links to move the camera. In Collection, drag horizontally to orbit. On desktop, drag vertically to tilt. Use Configure to change models, paint and lighting.
 
 ## Local development
 
@@ -29,3 +29,9 @@ Use a static Y-up bike facing negative X. The loader centers the bounding box, p
 The motorcycles and specifications are fictional. Replace with approved data. The reservation form validates input and generates a local text request. It does not send email, store personal data on a server or reserve an appointment. Connect the submission handler to your booking service before accepting live reservations.
 
 Frame rate depends on the GPU and screen resolution. The renderer caps pixel density at 2, reduces it under sustained load and uses smaller reflections on narrow screens. The overhead haze uses layered gradients with real-time light reflections. Test on target hardware before release.
+
+## Extended landing page
+
+Open APEX-MOTO-Landing.html directly or build with the commands above. Explore collection now jumps to the lineup. The original Collection chapter still opens the turntable. The catalog navigation also links to the model comparison, engineering details and private viewing.
+
+Showroom.tsx and showroom.css implement the sections after the five-chapter tour. The images in stills are local renders of the procedural motorcycles. Replace these with matching WebP files if you change the models or their default finishes. Files 0 through 3 are the lineup, 4 through 6 are the engineering views, and 7 is the rear view. Vite embeds all eight in the single HTML build.
