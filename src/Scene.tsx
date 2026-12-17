@@ -260,7 +260,7 @@ const mobile =
   typeof window !== "undefined" &&
   window.matchMedia("(pointer: coarse)").matches;
 const floorNormalScale = new T.Vector2(0.27, 0.24);
-function Studio({ light }: Props) {
+function Studio({ light, limited }: Props & { limited: boolean }) {
   const low = useThree((s) => s.size.width < 850);
   const maps = useMemo(() => {
     const data = new Uint8Array(512 * 512 * 4);
@@ -337,7 +337,7 @@ function Studio({ light }: Props) {
       </Environment>
       <mesh rotation-x={-Math.PI / 2} renderOrder={-2} position-y={-0.012}>
         <planeGeometry args={[80, 80]} />
-        {low || mobile ? (
+        {limited ? (
           <meshStandardMaterial
             transparent
             alphaMap={maps.fade}
@@ -353,8 +353,8 @@ function Studio({ light }: Props) {
             transparent
             alphaMap={maps.fade}
             depthWrite={false}
-            resolution={512}
-            blur={[160, 48]}
+            resolution={low || mobile ? 256 : 512}
+            blur={low || mobile ? [0, 0] : [160, 48]}
             mixBlur={1.3}
             mixStrength={3.2}
             mirror={0.58}
@@ -380,7 +380,7 @@ function Dust({ light }: { light: number }) {
   const ref = useRef<T.InstancedMesh>(null!);
   const points = useMemo(
     () =>
-      Array.from({ length: mobile ? 60 : 230 }, () => [
+      Array.from({ length: mobile ? 100 : 230 }, () => [
         Math.random() * 14 - 7,
         Math.random() * 6,
         Math.random() * 5 - 4,
@@ -419,10 +419,10 @@ export default function Scene(props: Props & { visible: boolean }) {
   return (
     <Canvas
       frameloop={props.visible ? "always" : "never"}
-      dpr={limited || mobile ? 1 : [1, 1.5]}
+      dpr={limited ? 1 : mobile ? [1, 1.5] : [1, 2]}
       gl={{
         alpha: true,
-        antialias: !mobile,
+        antialias: true,
         powerPreference: "high-performance",
       }}
       camera={{ fov: 31, near: 0.04, far: 70 }}
@@ -434,9 +434,9 @@ export default function Scene(props: Props & { visible: boolean }) {
       />
       <Rig {...props} />
       <Machine {...props} />
-      <Studio {...props} />
+      <Studio {...props} limited={limited} />
       {!(mobile || limited) && (
-        <EffectComposer multisampling={0}>
+        <EffectComposer multisampling={4}>
           <Bloom intensity={0.47} luminanceThreshold={1} mipmapBlur />
           <Vignette darkness={0.54} offset={0.32} />
           <ChromaticAberration offset={aberration} />
