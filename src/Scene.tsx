@@ -260,7 +260,7 @@ const mobile =
   typeof window !== "undefined" &&
   window.matchMedia("(pointer: coarse)").matches;
 const floorNormalScale = new T.Vector2(0.27, 0.24);
-function Studio({ light, limited }: Props & { limited: boolean }) {
+function Studio({ light }: Props) {
   const low = useThree((s) => s.size.width < 850);
   const maps = useMemo(() => {
     const data = new Uint8Array(512 * 512 * 4);
@@ -337,34 +337,21 @@ function Studio({ light, limited }: Props & { limited: boolean }) {
       </Environment>
       <mesh rotation-x={-Math.PI / 2} renderOrder={-2} position-y={-0.012}>
         <planeGeometry args={[80, 80]} />
-        {limited ? (
-          <meshStandardMaterial
-            transparent
-            alphaMap={maps.fade}
-            depthWrite={false}
-            color="#2c2b30"
-            metalness={0.55}
-            roughness={0.35}
-            normalMap={maps.tex}
-            normalScale={floorNormalScale}
-          />
-        ) : (
-          <MeshReflectorMaterial
-            transparent
-            alphaMap={maps.fade}
-            depthWrite={false}
-            resolution={low || mobile ? 256 : 512}
-            blur={low || mobile ? [0, 0] : [160, 48]}
-            mixBlur={1.3}
-            mixStrength={3.2}
-            mirror={0.58}
-            color="#39383c"
-            metalness={0.43}
-            roughness={0.52}
-            normalMap={maps.tex}
-            normalScale={floorNormalScale}
-          />
-        )}
+        <MeshReflectorMaterial
+          transparent
+          alphaMap={maps.fade}
+          depthWrite={false}
+          resolution={low || mobile ? 256 : 512}
+          blur={low || mobile ? [0, 0] : [160, 48]}
+          mixBlur={1.3}
+          mixStrength={3.2}
+          mirror={0.58}
+          color="#39383c"
+          metalness={0.43}
+          roughness={0.52}
+          normalMap={maps.tex}
+          normalScale={floorNormalScale}
+        />
       </mesh>
       {[-1.46, 0, 1.46].map((x) => (
         <mesh key={x} rotation-x={-Math.PI / 2} position={[x, -0.004, 0]}>
@@ -428,20 +415,19 @@ export default function Scene(props: Props & { visible: boolean }) {
       camera={{ fov: 31, near: 0.04, far: 70 }}
     >
       <PerformanceMonitor
+        onIncline={() => setLimited(false)}
         onDecline={() => setLimited(true)}
-        flipflops={1}
+        flipflops={2}
         onFallback={() => setLimited(true)}
       />
       <Rig {...props} />
       <Machine {...props} />
-      <Studio {...props} limited={limited} />
-      {!(mobile || limited) && (
-        <EffectComposer multisampling={4}>
-          <Bloom intensity={0.47} luminanceThreshold={1} mipmapBlur />
-          <Vignette darkness={0.54} offset={0.32} />
-          <ChromaticAberration offset={aberration} />
-        </EffectComposer>
-      )}
+      <Studio {...props} />
+      <EffectComposer multisampling={mobile ? 0 : 4}>
+        <Bloom intensity={0.47} luminanceThreshold={1} mipmapBlur />
+        <Vignette darkness={0.54} offset={0.32} />
+        <ChromaticAberration offset={aberration} />
+      </EffectComposer>
     </Canvas>
   );
 }
