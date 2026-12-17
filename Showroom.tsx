@@ -1,68 +1,193 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import "./showroom.css";
+
+export const BikeModelId = {
+  V4R: 0,
+  C12: 1,
+  S9: 2,
+  VoltX: 3,
+} as const;
+export type BikeModelId = (typeof BikeModelId)[keyof typeof BikeModelId];
+
+export const PaintId = {
+  MatteCarbon: 0,
+  RacingCrimson: 1,
+  LiquidTitanium: 2,
+  GhostWhite: 3,
+} as const;
+export type PaintId = (typeof PaintId)[keyof typeof PaintId];
+
+export const Chapter = {
+  Overview: 0,
+  Powertrain: 1,
+  Aerodynamics: 2,
+  Cockpit: 3,
+  Collection: 4,
+} as const;
+export type Chapter = (typeof Chapter)[keyof typeof Chapter];
+
+export const ShowroomSection = {
+  Lineup: 5,
+  Compare: 6,
+  Design: 7,
+  Viewing: 8,
+} as const;
+export type ShowroomSection =
+  (typeof ShowroomSection)[keyof typeof ShowroomSection];
+
+export type ScrollTarget = Chapter | ShowroomSection;
+
+export const LightMode = {
+  DarkStudio: 0,
+  CyberRain: 1,
+  GoldenHour: 2,
+} as const;
+export type LightMode = (typeof LightMode)[keyof typeof LightMode];
+
+export interface BikeSpec {
+  power: number;
+  torque: number;
+  weight: number;
+  zeroToHundred: number;
+  redline: number;
+}
+
+export interface BikeModel {
+  id: BikeModelId;
+  name: string;
+  suffix: string;
+  type: string;
+  spec: BikeSpec;
+  paint: PaintId;
+}
+
+type SpecKey = keyof BikeSpec;
+
 const pictures = import.meta.glob("./stills/*.webp", {
   eager: true,
   import: "default",
 }) as Record<string, string>;
 const photo = (i: number) => pictures["./stills/" + i + ".webp"];
-const details = [
-  [
-    "Light signature",
-    "V4R",
-    "Twin LED strips follow the leading edge of the fairing. Look below them for the stacked winglets that frame the front wheel.",
-  ],
-  [
-    "Exposed engine",
-    "S9",
-    "With the side panels stripped back, you can follow four polished pipes from the cylinder heads to the exhaust.",
-  ],
-  [
-    "Rider controls",
-    "V4R",
-    "Clip-on handlebars sit either side of a narrow shift display. A row of lights above the gear indicator marks the rev range.",
-  ],
+
+interface EngineeringDetail {
+  title: string;
+  bikeLabel: string;
+  copy: string;
+  model: BikeModelId;
+  chapter: Chapter;
+  stillIndex: number;
+}
+
+const details: readonly EngineeringDetail[] = [
+  {
+    title: "Light signature",
+    bikeLabel: "V4R",
+    copy: "Twin LED strips follow the leading edge of the fairing. Look below them for the stacked winglets that frame the front wheel.",
+    model: BikeModelId.V4R,
+    chapter: Chapter.Overview,
+    stillIndex: 4,
+  },
+  {
+    title: "Exposed engine",
+    bikeLabel: "S9",
+    copy: "With the side panels stripped back, you can follow four polished pipes from the cylinder heads to the exhaust.",
+    model: BikeModelId.S9,
+    chapter: Chapter.Powertrain,
+    stillIndex: 5,
+  },
+  {
+    title: "Rider controls",
+    bikeLabel: "V4R",
+    copy: "Clip-on handlebars sit either side of a narrow shift display. A row of lights above the gear indicator marks the rev range.",
+    model: BikeModelId.V4R,
+    chapter: Chapter.Cockpit,
+    stillIndex: 6,
+  },
 ];
-const measures = ["Power", "Torque", "Weight", "0–100 km/h", "Redline"];
-const units = ["HP", "Nm", "kg", "s", "rpm"];
+
+interface MetricMeta {
+  key: SpecKey;
+  label: string;
+  unit: string;
+  leaderNote: string;
+  lowerIsBetter?: boolean;
+}
+
+const metrics: readonly MetricMeta[] = [
+  { key: "power", label: "Power", unit: "HP", leaderNote: "highest power" },
+  { key: "torque", label: "Torque", unit: "Nm", leaderNote: "highest torque" },
+  {
+    key: "weight",
+    label: "Weight",
+    unit: "kg",
+    leaderNote: "lowest weight",
+    lowerIsBetter: true,
+  },
+  {
+    key: "zeroToHundred",
+    label: "0–100 km/h",
+    unit: "s",
+    leaderNote: "quickest acceleration",
+    lowerIsBetter: true,
+  },
+  {
+    key: "redline",
+    label: "Redline",
+    unit: "rpm",
+    leaderNote: "highest redline",
+  },
+];
+
+const subnavLinks: readonly { label: string; target: ShowroomSection }[] = [
+  { label: "Lineup", target: ShowroomSection.Lineup },
+  { label: "Compare", target: ShowroomSection.Compare },
+  { label: "Design", target: ShowroomSection.Design },
+  { label: "Viewing", target: ShowroomSection.Viewing },
+];
+
 const reveal = {
   initial: { opacity: 0, y: 24 },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, amount: 0.08 },
   transition: { duration: 0.6 },
 };
+
 interface Props {
-  bikes: { name: string; suffix: string; type: string; spec: number[] }[];
-  model: number;
-  open: (i: number, act: number) => void;
-  jump: (i: number) => void;
+  bikes: readonly BikeModel[];
+  model: BikeModelId;
+  open: (model: BikeModelId, act: Chapter) => void;
+  jump: (target: ScrollTarget) => void;
   reserve: () => void;
 }
+
 export function Showroom({ bikes, model, open, jump, reserve }: Props) {
-  const [metric, setMetric] = useState(0),
+  const [metric, setMetric] = useState<SpecKey>("power"),
     [detail, setDetail] = useState(0);
+  const currentMetric = metrics.find((m) => m.key === metric) ?? metrics[0];
   const name = (i: number) => bikes[i].name + bikes[i].suffix;
   const values = bikes.map((b) => b.spec[metric]);
   const leader = values.indexOf(
-    [2, 3].includes(metric) ? Math.min(...values) : Math.max(...values),
+    currentMetric.lowerIsBetter ? Math.min(...values) : Math.max(...values),
   );
+  const activeDetail = details[detail];
   return (
     <div className="catalog">
       <div className="subnav">
-        <button onClick={() => jump(0)} className="brand">
+        <button onClick={() => jump(Chapter.Overview)} className="brand">
           <svg width="36" height="26" viewBox="0 0 50 32" fill="#ff302e">
             <path d="M0 30 23 2h9L10 30zm16 0L34 7l16 23H38l-5-9-7 9z" />
           </svg>
           APEX<span>MOTO</span>
         </button>
         <div>
-          {["Lineup", "Compare", "Design", "Viewing"].map((s, i) => (
-            <button key={s} onClick={() => jump(i + 5)}>
-              {s}
+          {subnavLinks.map(({ label, target }) => (
+            <button key={label} onClick={() => jump(target)}>
+              {label}
             </button>
           ))}
         </div>
-        <button onClick={() => jump(4)}>
+        <button onClick={() => jump(Chapter.Collection)}>
           3D studio <Arrow />
         </button>
       </div>
@@ -84,8 +209,8 @@ export function Showroom({ bikes, model, open, jump, reserve }: Props) {
             <motion.button
               {...reveal}
               className={"tile t" + i}
-              key={i}
-              onClick={() => open(i, 4)}
+              key={b.id}
+              onClick={() => open(b.id, Chapter.Collection)}
               aria-label={"View " + name(i) + " in 3D"}
             >
               <div className="tile-head">
@@ -109,9 +234,9 @@ export function Showroom({ bikes, model, open, jump, reserve }: Props) {
               />
               <div className="tile-foot">
                 <span>
-                  {b.spec[0]} HP &nbsp; / &nbsp; {b.spec[2]} KG
+                  {b.spec.power} HP &nbsp; / &nbsp; {b.spec.weight} KG
                 </span>
-                <span>{model === i ? "● In studio" : "View in 3D"}</span>
+                <span>{model === b.id ? "● In studio" : "View in 3D"}</span>
               </div>
             </motion.button>
           ))}
@@ -124,13 +249,13 @@ export function Showroom({ bikes, model, open, jump, reserve }: Props) {
             By the numbers<em>.</em>
           </h2>
           <div className="metrics">
-            {measures.map((m, i) => (
+            {metrics.map((m) => (
               <button
-                key={m}
-                aria-pressed={metric === i}
-                onClick={() => setMetric(i)}
+                key={m.key}
+                aria-pressed={metric === m.key}
+                onClick={() => setMetric(m.key)}
               >
-                {m}
+                {m.label}
               </button>
             ))}
           </div>
@@ -138,10 +263,15 @@ export function Showroom({ bikes, model, open, jump, reserve }: Props) {
             {values.map((val, i) => (
               <button
                 className={"reading " + (leader === i ? "leader" : "")}
-                key={i}
-                onClick={() => open(i, 4)}
+                key={bikes[i].id}
+                onClick={() => open(bikes[i].id, Chapter.Collection)}
                 aria-label={
-                  name(i) + " " + val + " " + units[metric] + ", view in studio"
+                  name(i) +
+                  " " +
+                  val +
+                  " " +
+                  currentMetric.unit +
+                  ", view in studio"
                 }
               >
                 <b>{name(i)}</b>
@@ -155,7 +285,8 @@ export function Showroom({ bikes, model, open, jump, reserve }: Props) {
                   />
                 </div>
                 <strong>
-                  {val.toLocaleString("en-US")} <small>{units[metric]}</small>
+                  {val.toLocaleString("en-US")}{" "}
+                  <small>{currentMetric.unit}</small>
                 </strong>
                 <span>
                   <Arrow />
@@ -164,17 +295,7 @@ export function Showroom({ bikes, model, open, jump, reserve }: Props) {
             ))}
           </div>
           <p className="caption">
-            Concept specifications. Red marks the{" "}
-            {
-              [
-                "highest power",
-                "highest torque",
-                "lowest weight",
-                "quickest acceleration",
-                "highest redline",
-              ][metric]
-            }
-            .
+            Concept specifications. Red marks the {currentMetric.leaderNote}.
           </p>
         </motion.div>
       </div>
@@ -184,21 +305,21 @@ export function Showroom({ bikes, model, open, jump, reserve }: Props) {
           <h2>
             In detail<em>.</em>
           </h2>
-          {details.map(([title, bike, copy], i) => (
-            <div key={title} className="feature">
+          {details.map((item, i) => (
+            <div key={item.title} className="feature">
               <button aria-expanded={detail === i} onClick={() => setDetail(i)}>
                 <span>0{i + 1}</span>
-                {title}
+                {item.title}
                 <b>{detail === i ? "−" : "+"}</b>
               </button>
               {detail === i && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                  <p>{copy}</p>
+                  <p>{item.copy}</p>
                   <button
                     className="deep"
-                    onClick={() => open(i === 1 ? 2 : 0, [0, 1, 3][i])}
+                    onClick={() => open(item.model, item.chapter)}
                   >
-                    Explore {bike} in 3D <Arrow />
+                    Explore {item.bikeLabel} in 3D <Arrow />
                   </button>
                 </motion.div>
               )}
@@ -207,15 +328,15 @@ export function Showroom({ bikes, model, open, jump, reserve }: Props) {
         </div>
         <div className="macro">
           <motion.img
-            src={photo(detail + 4)}
-            alt={details[detail][0]}
+            src={photo(activeDetail.stillIndex)}
+            alt={activeDetail.title}
             key={detail}
             initial={{ scale: 1.12, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.7 }}
           />
           <span>
-            {details[detail][1]} &nbsp; / &nbsp; 0{detail + 1} — 03
+            {activeDetail.bikeLabel} &nbsp; / &nbsp; 0{detail + 1} — 03
           </span>
         </div>
       </div>
@@ -245,11 +366,11 @@ export function Showroom({ bikes, model, open, jump, reserve }: Props) {
         </motion.div>
       </div>
       <div className="end">
-        <button onClick={() => jump(0)} className="brand">
+        <button onClick={() => jump(Chapter.Overview)} className="brand">
           APEX<span>MOTO</span>
         </button>
         <p>Independent motorcycle design concept</p>
-        <button onClick={() => jump(0)}>Back to top ↑</button>
+        <button onClick={() => jump(Chapter.Overview)}>Back to top ↑</button>
       </div>
     </div>
   );

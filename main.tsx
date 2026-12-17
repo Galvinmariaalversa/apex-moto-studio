@@ -10,53 +10,153 @@ import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "@fontsource/space-grotesk/latin-500.css";
 import "@fontsource/space-grotesk/latin-700.css";
 import "./style.css";
-import { Showroom } from "./Showroom";
+import {
+  Showroom,
+  BikeModelId,
+  PaintId,
+  Chapter,
+  ShowroomSection,
+  LightMode,
+  type BikeSpec,
+  type BikeModel,
+  type ScrollTarget,
+} from "./Showroom";
 
 gsap.registerPlugin(ScrollTrigger);
-const bikes = [
+
+const bikes: readonly BikeModel[] = [
   {
+    id: BikeModelId.V4R,
     name: "V4",
     suffix: "R",
     type: "Superbike",
-    spec: [218, 124, 172, 2.8, 15500],
-    paint: 1,
+    spec: {
+      power: 218,
+      torque: 124,
+      weight: 172,
+      zeroToHundred: 2.8,
+      redline: 15500,
+    },
+    paint: PaintId.RacingCrimson,
   },
   {
+    id: BikeModelId.C12,
     name: "C",
     suffix: "12",
     type: "Carbon Track Edition",
-    spec: [231, 129, 165, 2.6, 16200],
-    paint: 0,
+    spec: {
+      power: 231,
+      torque: 129,
+      weight: 165,
+      zeroToHundred: 2.6,
+      redline: 16200,
+    },
+    paint: PaintId.MatteCarbon,
   },
   {
+    id: BikeModelId.S9,
     name: "S",
     suffix: "9",
     type: "Stealth Café Racer",
-    spec: [116, 98, 188, 3.5, 10500],
-    paint: 2,
+    spec: {
+      power: 116,
+      torque: 98,
+      weight: 188,
+      zeroToHundred: 3.5,
+      redline: 10500,
+    },
+    paint: PaintId.LiquidTitanium,
   },
   {
+    id: BikeModelId.VoltX,
     name: "Volt",
     suffix: "X",
     type: "Electric Hyperbike",
-    spec: [246, 230, 209, 2.4, 18000],
-    paint: 3,
+    spec: {
+      power: 246,
+      torque: 230,
+      weight: 209,
+      zeroToHundred: 2.4,
+      redline: 18000,
+    },
+    paint: PaintId.GhostWhite,
   },
 ];
-const chapters = [
-  "Overview",
-  "Powertrain",
-  "Aerodynamics",
-  "Cockpit",
-  "Collection",
+
+const chapters: readonly { id: Chapter; label: string }[] = [
+  { id: Chapter.Overview, label: "Overview" },
+  { id: Chapter.Powertrain, label: "Powertrain" },
+  { id: Chapter.Aerodynamics, label: "Aerodynamics" },
+  { id: Chapter.Cockpit, label: "Cockpit" },
+  { id: Chapter.Collection, label: "Collection" },
 ];
-const paints = [
+
+const chapterLabels: Record<Chapter, string> = {
+  [Chapter.Overview]: "Overview",
+  [Chapter.Powertrain]: "Powertrain",
+  [Chapter.Aerodynamics]: "Aerodynamics",
+  [Chapter.Cockpit]: "Cockpit",
+  [Chapter.Collection]: "Collection",
+};
+
+const chapterHeadings: Record<
+  | typeof Chapter.Powertrain
+  | typeof Chapter.Aerodynamics
+  | typeof Chapter.Cockpit,
+  string
+> = {
+  [Chapter.Powertrain]: "Raw power",
+  [Chapter.Aerodynamics]: "Airflow",
+  [Chapter.Cockpit]: "Rider view",
+};
+
+const sectionIds: Record<ShowroomSection, string> = {
+  [ShowroomSection.Lineup]: "lineup",
+  [ShowroomSection.Compare]: "compare",
+  [ShowroomSection.Design]: "design",
+  [ShowroomSection.Viewing]: "viewing",
+};
+
+const menuEntries: readonly { target: ScrollTarget; label: string }[] = [
+  ...chapters.map((c) => ({ target: c.id, label: c.label })),
+  { target: ShowroomSection.Lineup, label: "Lineup" },
+  { target: ShowroomSection.Compare, label: "Compare" },
+  { target: ShowroomSection.Design, label: "Design" },
+  { target: ShowroomSection.Viewing, label: "Viewing" },
+];
+
+const paints: readonly string[] = [
   "Matte Carbon",
   "Racing Crimson",
   "Liquid Titanium",
   "Ghost White",
 ];
-const lights = ["Dark Studio", "Cyber Rain", "Golden Hour"];
+
+const lightModes: readonly { id: LightMode; label: string }[] = [
+  { id: LightMode.DarkStudio, label: "Dark Studio" },
+  { id: LightMode.CyberRain, label: "Cyber Rain" },
+  { id: LightMode.GoldenHour, label: "Golden Hour" },
+];
+
+const heroStats: readonly {
+  key: keyof BikeSpec;
+  label: string;
+  unit: string;
+}[] = [
+  { key: "power", label: "Power", unit: "HP" },
+  { key: "torque", label: "Torque", unit: "Nm" },
+  { key: "weight", label: "Weight", unit: "kg" },
+  { key: "zeroToHundred", label: "0–100 km/h", unit: "s" },
+];
+
+const powertrainStats: readonly { key: keyof BikeSpec; unit: string }[] = [
+  { key: "power", unit: "HP" },
+  { key: "torque", unit: "Nm" },
+  { key: "redline", unit: "RPM redline" },
+];
+
+type PanelType = "" | "Chapters" | "Configure" | "Reserve a ride";
+
 const paths = {
   arrow: "M4 12h16m-7-7 7 7-7 7",
   up: "M5 19 19 5M6 5h13v13",
@@ -101,11 +201,11 @@ function NumberRoll({ value }: { value: number }) {
 function App() {
   const [visible, setVisible] = useState(true),
     [viewing, setViewing] = useState(false),
-    [model, setModel] = useState(0),
-    [paint, setPaint] = useState(1),
-    [light, setLight] = useState(0),
-    [act, setAct] = useState(0),
-    [panel, setPanel] = useState(""),
+    [model, setModel] = useState<BikeModelId>(BikeModelId.V4R),
+    [paint, setPaint] = useState<PaintId>(PaintId.RacingCrimson),
+    [light, setLight] = useState<LightMode>(LightMode.DarkStudio),
+    [act, setAct] = useState<Chapter>(Chapter.Overview),
+    [panel, setPanel] = useState<PanelType>(""),
     [progress, setProgress] = useState(0),
     [saved, setSaved] = useState(""),
     [full, setFull] = useState(false);
@@ -127,8 +227,8 @@ function App() {
       start: "top top",
       end: "bottom bottom",
       onUpdate: (e) => {
-        drive.scroll = e.progress * 4;
-        setAct(Math.round(drive.scroll));
+        drive.scroll = e.progress * Chapter.Collection;
+        setAct(Math.round(drive.scroll) as Chapter);
       },
     });
     const tl = gsap
@@ -162,26 +262,26 @@ function App() {
       lenis.current?.start();
     }
   }, [panel]);
-  function go(i: number) {
+  function go(target: ScrollTarget) {
     setPanel("");
+    const isSection = target > Chapter.Collection;
     lenis.current?.scrollTo(
-      i < 5
-        ? i * stage.current!.clientHeight
-        : document.getElementById(
-            ["lineup", "compare", "design", "viewing"][i - 5],
-          )!,
+      isSection
+        ? document.getElementById(sectionIds[target as ShowroomSection])!
+        : target * stage.current!.clientHeight,
       {
         duration:
-          i >= 5 || window.scrollY > 4 * stage.current!.clientHeight
+          isSection ||
+          window.scrollY > Chapter.Collection * stage.current!.clientHeight
             ? 0.85
             : 1.35,
         force: true,
-        offset: i >= 5 ? -64 : 0,
+        offset: isSection ? -64 : 0,
       },
     );
   }
   function change(i: number) {
-    const next = (i + 4) % 4;
+    const next = ((i + bikes.length) % bikes.length) as BikeModelId;
     if (next === model) return;
     gsap.killTweensOf(drive, "whip");
     gsap.to(drive, {
@@ -220,7 +320,7 @@ function App() {
             />
           </div>
           <div className="shade" />
-          {act === 2 && (
+          {act === Chapter.Aerodynamics && (
             <div className="wind">
               {Array.from({ length: 10 }, (_, i) => (
                 <i
@@ -230,7 +330,7 @@ function App() {
               ))}
             </div>
           )}
-          {act === 4 && (
+          {act === Chapter.Collection && (
             <div
               className="turn"
               onPointerDown={(e) => {
@@ -248,20 +348,20 @@ function App() {
             />
           )}
           <header className="flex items-center justify-between">
-            <button className="brand" onClick={() => go(0)}>
+            <button className="brand" onClick={() => go(Chapter.Overview)}>
               <svg width="45" height="32" viewBox="0 0 50 32" fill="#ff302e">
                 <path d="M0 30 23 2h9L10 30zm16 0L34 7l16 23H38l-5-9-7 9z" />
               </svg>
               APEX<span>MOTO</span>
             </button>
             <nav className="flex gap-8">
-              {chapters.map((n, i) => (
+              {chapters.map((chapter) => (
                 <button
-                  key={n}
-                  className={act === i ? "on" : ""}
-                  onClick={() => go(i)}
+                  key={chapter.id}
+                  className={act === chapter.id ? "on" : ""}
+                  onClick={() => go(chapter.id)}
                 >
-                  {n}
+                  {chapter.label}
                 </button>
               ))}
             </nav>
@@ -286,36 +386,37 @@ function App() {
               className={"act" + act}
             >
               <div className="eyebrow">
-                {act === 0
+                {act === Chapter.Overview
                   ? "Apex " + bike.type
-                  : label + " / " + chapters[act]}
+                  : label + " / " + chapterLabels[act]}
               </div>
-              {act === 0 || act === 4 ? (
+              {act === Chapter.Overview || act === Chapter.Collection ? (
                 <>
                   <motion.h1
                     key={label}
                     initial={{ opacity: 0, x: -32 }}
                     animate={{ opacity: 1, x: 0 }}
-                    className={model === 3 ? "long" : ""}
+                    className={model === BikeModelId.VoltX ? "long" : ""}
                   >
                     {bike.name}
                     <em>{bike.suffix}</em>
                   </motion.h1>
                   <div className="stats">
-                    {["Power", "Torque", "Weight", "0–100 km/h"].map(
-                      (name, i) => (
-                        <div key={name}>
-                          <strong>
-                            <NumberRoll value={bike.spec[i]} />{" "}
-                            <small>{["HP", "Nm", "kg", "s"][i]}</small>
-                          </strong>
-                          <p>{name}</p>
-                        </div>
-                      ),
-                    )}
+                    {heroStats.map(({ key, label: statLabel, unit }) => (
+                      <div key={statLabel}>
+                        <strong>
+                          <NumberRoll value={bike.spec[key]} />{" "}
+                          <small>{unit}</small>
+                        </strong>
+                        <p>{statLabel}</p>
+                      </div>
+                    ))}
                   </div>
-                  {act === 0 ? (
-                    <button className="cta" onClick={() => go(5)}>
+                  {act === Chapter.Overview ? (
+                    <button
+                      className="cta"
+                      onClick={() => go(ShowroomSection.Lineup)}
+                    >
                       Explore collection <Icon id="up" />
                     </button>
                   ) : (
@@ -327,7 +428,7 @@ function App() {
                           aria-label={paints[i]}
                           aria-pressed={paint === i}
                           style={{ background: c }}
-                          onClick={() => setPaint(i)}
+                          onClick={() => setPaint(i as PaintId)}
                         />
                       ))}
                     </div>
@@ -336,36 +437,38 @@ function App() {
               ) : (
                 <>
                   <h2>
-                    {["", "Raw power", "Airflow", "Rider view"][act]}
+                    {chapterHeadings[act]}
                     <em>.</em>
                   </h2>
-                  {act === 1 ? (
+                  {act === Chapter.Powertrain ? (
                     <div className="data">
-                      {[0, 1, 4].map((i, k) => (
-                        <div key={i}>
+                      {powertrainStats.map(({ key, unit }, k) => (
+                        <div key={key}>
                           <i id={"line" + k} />
-                          <NumberRoll value={bike.spec[i]} />{" "}
-                          {i === 0 ? "HP" : i === 1 ? "Nm" : "RPM redline"}
+                          <NumberRoll value={bike.spec[key]} /> {unit}
                         </div>
                       ))}
                     </div>
                   ) : (
                     <p>
-                      {act === 2
-                        ? model === 2
+                      {act === Chapter.Aerodynamics
+                        ? model === BikeModelId.S9
                           ? "A low saddle and an open frame define the café silhouette."
                           : "Flow lines trace the screen, sculpted tank and raised tail."
                         : "Twin fork tops frame a compact digital shift display."}
                     </p>
                   )}
-                  <button className="cta" onClick={() => go(act + 1)}>
-                    {chapters[act + 1]} <Icon id="arrow" />
+                  <button
+                    className="cta"
+                    onClick={() => go((act + 1) as ScrollTarget)}
+                  >
+                    {chapterLabels[(act + 1) as Chapter]} <Icon id="arrow" />
                   </button>
                 </>
               )}
             </motion.article>
           </AnimatePresence>
-          {act === 4 && (
+          {act === Chapter.Collection && (
             <div className="orbitHint">
               ↔ &nbsp; Drag to orbit{" "}
               <button
@@ -396,15 +499,20 @@ function App() {
               </button>
               <b>0{model + 1}</b>
               <div className="meter">
-                <i style={{ width: (model + 1) * 25 + "%" }} />
+                <i
+                  style={{ width: ((model + 1) / bikes.length) * 100 + "%" }}
+                />
               </div>
               04
             </div>
-            <button className="scrollcue" onClick={() => go(act + 1)}>
+            <button
+              className="scrollcue"
+              onClick={() => go((act + 1) as ScrollTarget)}
+            >
               <span className="mouse" />
-              {act === 0
+              {act === Chapter.Overview
                 ? "Scroll to ignite"
-                : act === 4
+                : act === Chapter.Collection
                   ? "See the lineup"
                   : "Scroll to explore"}
             </button>
@@ -452,24 +560,26 @@ function App() {
               <div className="eyebrow">Apex Moto / {label}</div>
               <h3>{panel}</h3>
               {panel === "Chapters" ? (
-                [...chapters, "Lineup", "Compare", "Design", "Viewing"].map(
-                  (c, i) => (
-                    <button key={c} className="row" onClick={() => go(i)}>
-                      0{i + 1} &nbsp; {c}
-                      <Icon id="arrow" />
-                    </button>
-                  ),
-                )
+                menuEntries.map((entry, i) => (
+                  <button
+                    key={entry.label}
+                    className="row"
+                    onClick={() => go(entry.target)}
+                  >
+                    0{i + 1} &nbsp; {entry.label}
+                    <Icon id="arrow" />
+                  </button>
+                ))
               ) : panel === "Configure" ? (
                 <>
                   <label>
                     Motorcycle
                     <select
                       value={model}
-                      onChange={(e) => change(+e.target.value)}
+                      onChange={(e) => change(Number(e.target.value))}
                     >
-                      {bikes.map((b, i) => (
-                        <option key={i} value={i}>
+                      {bikes.map((b) => (
+                        <option key={b.id} value={b.id}>
                           {b.name + b.suffix} • {b.type}
                         </option>
                       ))}
@@ -483,19 +593,19 @@ function App() {
                         aria-label={paints[i]}
                         aria-pressed={paint === i}
                         style={{ background: c }}
-                        onClick={() => setPaint(i)}
+                        onClick={() => setPaint(i as PaintId)}
                       />
                     ))}
                   </div>
                   <label>Studio lighting</label>
-                  {lights.map((l, i) => (
+                  {lightModes.map((mode) => (
                     <button
-                      key={l}
+                      key={mode.id}
                       className="row"
-                      aria-pressed={light === i}
-                      onClick={() => setLight(i)}
+                      aria-pressed={light === mode.id}
+                      onClick={() => setLight(mode.id)}
                     >
-                      {l} {light === i ? "●" : "○"}
+                      {mode.label} {light === mode.id ? "●" : "○"}
                     </button>
                   ))}
                   <button className="cta" onClick={() => setPanel("")}>
@@ -536,7 +646,7 @@ function App() {
                       Motorcycle
                       <select name="Motorcycle" defaultValue={label}>
                         {bikes.map((b) => (
-                          <option key={b.name}>{b.name + b.suffix}</option>
+                          <option key={b.id}>{b.name + b.suffix}</option>
                         ))}
                       </select>
                     </label>
@@ -608,13 +718,13 @@ function App() {
         bikes={bikes}
         model={model}
         jump={go}
-        open={(i, chapter) => {
+        open={(nextModel, chapter) => {
           drive.yaw = drive.pitch = 0;
           gsap.killTweensOf(drive, "whip");
           drive.whip = 0;
-          if (i !== model) {
-            setModel(i);
-            setPaint(bikes[i].paint);
+          if (nextModel !== model) {
+            setModel(nextModel);
+            setPaint(bikes[nextModel].paint);
           }
           go(chapter);
         }}
