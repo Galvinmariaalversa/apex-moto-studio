@@ -10,86 +10,22 @@ import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "@fontsource/space-grotesk/latin-500.css";
 import "@fontsource/space-grotesk/latin-700.css";
 import "./style.css";
+import { Showroom } from "./Showroom";
 import {
-  Showroom,
+  BIKES,
+  CHAPTERS,
+  PAINTS,
+  LIGHTS,
   BikeModelId,
   PaintId,
   Chapter,
   ShowroomSection,
   LightMode,
   type BikeSpec,
-  type BikeModel,
   type ScrollTarget,
-} from "./Showroom";
+} from "./data/bikes";
 
 gsap.registerPlugin(ScrollTrigger);
-
-const bikes: readonly BikeModel[] = [
-  {
-    id: BikeModelId.V4R,
-    name: "V4",
-    suffix: "R",
-    type: "Superbike",
-    spec: {
-      power: 218,
-      torque: 124,
-      weight: 172,
-      zeroToHundred: 2.8,
-      redline: 15500,
-    },
-    paint: PaintId.RacingCrimson,
-  },
-  {
-    id: BikeModelId.C12,
-    name: "C",
-    suffix: "12",
-    type: "Carbon Track Edition",
-    spec: {
-      power: 231,
-      torque: 129,
-      weight: 165,
-      zeroToHundred: 2.6,
-      redline: 16200,
-    },
-    paint: PaintId.MatteCarbon,
-  },
-  {
-    id: BikeModelId.S9,
-    name: "S",
-    suffix: "9",
-    type: "Stealth Café Racer",
-    spec: {
-      power: 116,
-      torque: 98,
-      weight: 188,
-      zeroToHundred: 3.5,
-      redline: 10500,
-    },
-    paint: PaintId.LiquidTitanium,
-  },
-  {
-    id: BikeModelId.VoltX,
-    name: "Volt",
-    suffix: "X",
-    type: "Electric Hyperbike",
-    spec: {
-      power: 246,
-      torque: 230,
-      weight: 209,
-      zeroToHundred: 2.4,
-      redline: 18000,
-    },
-    paint: PaintId.GhostWhite,
-  },
-];
-
-const chapters: readonly { id: Chapter; label: string }[] = [
-  { id: Chapter.Overview, label: "Overview" },
-  { id: Chapter.Powertrain, label: "Powertrain" },
-  { id: Chapter.Aerodynamics, label: "Aerodynamics" },
-  { id: Chapter.Cockpit, label: "Cockpit" },
-  { id: Chapter.Collection, label: "Collection" },
-];
 
 const chapterLabels: Record<Chapter, string> = {
   [Chapter.Overview]: "Overview",
@@ -118,24 +54,11 @@ const sectionIds: Record<ShowroomSection, string> = {
 };
 
 const menuEntries: readonly { target: ScrollTarget; label: string }[] = [
-  ...chapters.map((c) => ({ target: c.id, label: c.label })),
+  ...CHAPTERS.map((c) => ({ target: c.id, label: c.label })),
   { target: ShowroomSection.Lineup, label: "Lineup" },
   { target: ShowroomSection.Compare, label: "Compare" },
   { target: ShowroomSection.Design, label: "Design" },
   { target: ShowroomSection.Viewing, label: "Viewing" },
-];
-
-const paints: readonly string[] = [
-  "Matte Carbon",
-  "Racing Crimson",
-  "Liquid Titanium",
-  "Ghost White",
-];
-
-const lightModes: readonly { id: LightMode; label: string }[] = [
-  { id: LightMode.DarkStudio, label: "Dark Studio" },
-  { id: LightMode.CyberRain, label: "Cyber Rain" },
-  { id: LightMode.GoldenHour, label: "Golden Hour" },
 ];
 
 const heroStats: readonly {
@@ -209,7 +132,7 @@ function App() {
     [progress, setProgress] = useState(0),
     [saved, setSaved] = useState(""),
     [full, setFull] = useState(false);
-  const bike = bikes[model],
+  const bike = BIKES[model],
     lenis = useRef<Lenis | null>(null),
     dialog = useRef<HTMLDialogElement>(null),
     stage = useRef<HTMLDivElement>(null);
@@ -281,7 +204,7 @@ function App() {
     );
   }
   function change(i: number) {
-    const next = ((i + bikes.length) % bikes.length) as BikeModelId;
+    const next = ((i + BIKES.length) % BIKES.length) as BikeModelId;
     if (next === model) return;
     gsap.killTweensOf(drive, "whip");
     gsap.to(drive, {
@@ -290,7 +213,7 @@ function App() {
       ease: "power3.in",
       onComplete() {
         setModel(next);
-        setPaint(bikes[next].paint);
+        setPaint(BIKES[next].paint);
         drive.whip = -1;
         gsap.to(drive, { whip: 0, duration: 0.65, ease: "power3.out" });
       },
@@ -355,7 +278,7 @@ function App() {
               APEX<span>MOTO</span>
             </button>
             <nav className="flex gap-8">
-              {chapters.map((chapter) => (
+              {CHAPTERS.map((chapter) => (
                 <button
                   key={chapter.id}
                   className={act === chapter.id ? "on" : ""}
@@ -424,8 +347,8 @@ function App() {
                       {colors.map((c, i) => (
                         <button
                           key={c}
-                          title={paints[i]}
-                          aria-label={paints[i]}
+                          title={PAINTS[i]}
+                          aria-label={PAINTS[i]}
                           aria-pressed={paint === i}
                           style={{ background: c }}
                           onClick={() => setPaint(i as PaintId)}
@@ -500,7 +423,7 @@ function App() {
               <b>0{model + 1}</b>
               <div className="meter">
                 <i
-                  style={{ width: ((model + 1) / bikes.length) * 100 + "%" }}
+                  style={{ width: ((model + 1) / BIKES.length) * 100 + "%" }}
                 />
               </div>
               04
@@ -578,19 +501,19 @@ function App() {
                       value={model}
                       onChange={(e) => change(Number(e.target.value))}
                     >
-                      {bikes.map((b) => (
+                      {BIKES.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.name + b.suffix} • {b.type}
                         </option>
                       ))}
                     </select>
                   </label>
-                  <label>Finish / {paints[paint]}</label>
+                  <label>Finish / {PAINTS[paint]}</label>
                   <div className="swatches">
                     {colors.map((c, i) => (
                       <button
                         key={c}
-                        aria-label={paints[i]}
+                        aria-label={PAINTS[i]}
                         aria-pressed={paint === i}
                         style={{ background: c }}
                         onClick={() => setPaint(i as PaintId)}
@@ -598,7 +521,7 @@ function App() {
                     ))}
                   </div>
                   <label>Studio lighting</label>
-                  {lightModes.map((mode) => (
+                  {LIGHTS.map((mode) => (
                     <button
                       key={mode.id}
                       className="row"
@@ -645,7 +568,7 @@ function App() {
                     <label>
                       Motorcycle
                       <select name="Motorcycle" defaultValue={label}>
-                        {bikes.map((b) => (
+                        {BIKES.map((b) => (
                           <option key={b.id}>{b.name + b.suffix}</option>
                         ))}
                       </select>
@@ -715,7 +638,7 @@ function App() {
         </div>
       </div>
       <Showroom
-        bikes={bikes}
+        bikes={BIKES}
         model={model}
         jump={go}
         open={(nextModel, chapter) => {
@@ -724,7 +647,7 @@ function App() {
           drive.whip = 0;
           if (nextModel !== model) {
             setModel(nextModel);
-            setPaint(bikes[nextModel].paint);
+            setPaint(BIKES[nextModel].paint);
           }
           go(chapter);
         }}

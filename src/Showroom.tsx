@@ -1,66 +1,14 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import "./showroom.css";
-
-export const BikeModelId = {
-  V4R: 0,
-  C12: 1,
-  S9: 2,
-  VoltX: 3,
-} as const;
-export type BikeModelId = (typeof BikeModelId)[keyof typeof BikeModelId];
-
-export const PaintId = {
-  MatteCarbon: 0,
-  RacingCrimson: 1,
-  LiquidTitanium: 2,
-  GhostWhite: 3,
-} as const;
-export type PaintId = (typeof PaintId)[keyof typeof PaintId];
-
-export const Chapter = {
-  Overview: 0,
-  Powertrain: 1,
-  Aerodynamics: 2,
-  Cockpit: 3,
-  Collection: 4,
-} as const;
-export type Chapter = (typeof Chapter)[keyof typeof Chapter];
-
-export const ShowroomSection = {
-  Lineup: 5,
-  Compare: 6,
-  Design: 7,
-  Viewing: 8,
-} as const;
-export type ShowroomSection =
-  (typeof ShowroomSection)[keyof typeof ShowroomSection];
-
-export type ScrollTarget = Chapter | ShowroomSection;
-
-export const LightMode = {
-  DarkStudio: 0,
-  CyberRain: 1,
-  GoldenHour: 2,
-} as const;
-export type LightMode = (typeof LightMode)[keyof typeof LightMode];
-
-export interface BikeSpec {
-  power: number;
-  torque: number;
-  weight: number;
-  zeroToHundred: number;
-  redline: number;
-}
-
-export interface BikeModel {
-  id: BikeModelId;
-  name: string;
-  suffix: string;
-  type: string;
-  spec: BikeSpec;
-  paint: PaintId;
-}
+import {
+  BikeModelId,
+  Chapter,
+  ShowroomSection,
+  type BikeSpec,
+  type BikeModel,
+  type ScrollTarget,
+} from "./data/bikes";
 
 type SpecKey = keyof BikeSpec;
 
