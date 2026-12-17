@@ -109,22 +109,56 @@ const targets = spline(
   [-0.94, 1.99, 0],
   [0, 1.04, 0],
 );
+const anchors = [
+  new T.Vector3(-0.16, 1.07, 0.37),
+  new T.Vector3(-0.14, 0.78, 0.35),
+  new T.Vector3(0.3, 0.62, 0.33),
+];
 function Rig({ light, model }: Props) {
   const { camera, size } = useThree(),
     key = useRef<T.PointLight>(null!),
     rim = useRef<T.PointLight>(null!);
-  const pos = new T.Vector3(),
-    look = new T.Vector3(),
-    up = new T.Vector3(0, 1, 0);
+  const scratch = useMemo(
+    () => ({
+      pos: new T.Vector3(),
+      look: new T.Vector3(),
+      up: new T.Vector3(0, 1, 0),
+      sph: new T.Spherical(),
+      proj: new T.Vector3(),
+    }),
+    [],
+  );
+  const lineCache = useRef<{
+    elements: (HTMLElement | null)[];
+    rects: (DOMRect | null)[];
+    wasActive: boolean;
+    dirty: boolean;
+  }>({
+    elements: [null, null, null],
+    rects: [null, null, null],
+    wasActive: false,
+    dirty: true,
+  });
+  useEffect(() => {
+    const markDirty = () => {
+      lineCache.current.dirty = true;
+    };
+    window.addEventListener("resize", markDirty);
+    return () => window.removeEventListener("resize", markDirty);
+  }, []);
+  useEffect(() => {
+    lineCache.current.dirty = true;
+  }, [size.width, size.height]);
   useFrame(({ clock }) => {
+    const { pos, look, up, sph, proj } = scratch;
     const s = drive.scroll,
       t = clock.elapsedTime,
       small = size.width / size.height < 1.08;
     const orbit = T.MathUtils.smoothstep(s, 3.5, 4);
     positions.getPoint(s / 4, pos);
     targets.getPoint(s / 4, look);
-    const offset = pos.sub(look),
-      sph = new T.Spherical().setFromVector3(offset);
+    const offset = pos.sub(look);
+    sph.setFromVector3(offset);
     sph.theta +=
       drive.yaw * orbit + drive.whip * 0.94 + Math.sin(t * 0.38) * 0.017;
     sph.phi = T.MathUtils.clamp(sph.phi + drive.pitch * orbit, 0.28, 1.69);
@@ -162,22 +196,32 @@ function Rig({ light, model }: Props) {
       size.height,
     );
     if (s > 0.48 && s < 1.52 && !small) {
-      const anchors = [
-        [-0.16, 1.07, 0.37],
-        [-0.14, 0.78, 0.35],
-        [0.3, 0.62, 0.33],
-      ];
-      anchors.forEach((a, i) => {
-        const line = document.getElementById("line" + i);
-        if (!line) return;
-        camera.updateMatrixWorld();
-        const v = new T.Vector3(...a).project(camera),
-          rect = line.getBoundingClientRect();
-        const dx = ((1 + v.x) * size.width) / 2 - rect.x,
-          dy = ((1 - v.y) * size.height) / 2 - rect.y;
+      const cache = lineCache.current;
+      if (!cache.wasActive) {
+        cache.wasActive = true;
+        cache.dirty = true;
+      }
+      camera.updateMatrixWorld();
+      for (let i = 0; i < anchors.length; i++) {
+        let line = cache.elements[i];
+        if (!line || !line.isConnected) {
+          line = document.getElementById("line" + i);
+          cache.elements[i] = line;
+          cache.rects[i] = line ? line.getBoundingClientRect() : null;
+        } else if (cache.dirty) {
+          cache.rects[i] = line.getBoundingClientRect();
+        }
+        const rect = cache.rects[i];
+        if (!line || !rect) continue;
+        proj.copy(anchors[i]).project(camera);
+        const dx = ((1 + proj.x) * size.width) / 2 - rect.x,
+          dy = ((1 - proj.y) * size.height) / 2 - rect.y;
         line.style.setProperty("--w", Math.hypot(dx, dy) + "px");
         line.style.setProperty("--rot", Math.atan2(dy, dx) + "rad");
-      });
+      }
+      cache.dirty = false;
+    } else {
+      lineCache.current.wasActive = false;
     }
     key.current.position.set(
       -5 + drive.intro * 5 + Math.sin(t * 0.7) * 2.7,
@@ -243,6 +287,14 @@ function Studio({ light }: Props) {
       fade: new T.CanvasTexture(fade),
     };
   }, []);
+  useEffect(
+    () => () => {
+      maps.tex.dispose();
+      maps.shadow.dispose();
+      maps.fade.dispose();
+    },
+    [maps],
+  );
   return (
     <>
       <fogExp2 attach="fog" args={["#101015", 0.034]} />
@@ -312,7 +364,7 @@ function Dust({ light }: { light: number }) {
       ]),
     [],
   );
-  const o = new T.Object3D();
+  const o = useMemo(() => new T.Object3D(), []);
   useFrame(({ clock }) => {
     points.forEach(([x, y, z, r], i) => {
       o.position.set(
