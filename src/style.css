@@ -373,13 +373,45 @@ footer {
   bottom: 16%;
   left: 66%;
   translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
   font-size: 11px;
   color: #ddd;
 }
+.orbitControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .orbitHint button {
-  margin-left: 20px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #fff3;
+  background: #0e0e13aa;
+  backdrop-filter: blur(8px);
+  color: #ddd;
+  font-size: 11px;
+  line-height: 1.2;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    color 0.2s;
+}
+.orbitHint button:hover {
+  border-color: #fff8;
+  color: #fff;
+}
+.orbitHint button[aria-pressed="true"] {
+  background: #fff;
+  color: #060608;
+  border-color: #fff;
+}
+.orbitHint .orbitReset {
+  border-color: transparent;
+  background: transparent;
   text-decoration: underline;
-  padding: 10px;
 }
 .swatches {
   display: flex;
@@ -555,8 +587,14 @@ section p {
   }
   .orbitHint {
     left: 50%;
-    white-space: nowrap;
     bottom: 14%;
+    max-width: calc(100vw - 24px);
+    flex-direction: column;
+    gap: 6px;
+  }
+  .orbitControls {
+    flex-wrap: wrap;
+    justify-content: center;
   }
   .turn {
     top: 35%;

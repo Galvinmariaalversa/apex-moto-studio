@@ -121,6 +121,9 @@ function NumberRoll({ value }: { value: number }) {
   }, [value]);
   return <span ref={el} />;
 }
+function clampZoom(zoom: number) {
+  return Math.min(1.45, Math.max(0.65, zoom));
+}
 function App() {
   const [visible, setVisible] = useState(true),
     [viewing, setViewing] = useState(false),
@@ -131,11 +134,15 @@ function App() {
     [panel, setPanel] = useState<PanelType>(""),
     [progress, setProgress] = useState(0),
     [saved, setSaved] = useState(""),
-    [full, setFull] = useState(false);
+    [full, setFull] = useState(false),
+    [autoRotate, setAutoRotate] = useState(false),
+    [lightsOn, setLightsOn] = useState(true);
   const bike = BIKES[model],
     lenis = useRef<Lenis | null>(null),
     dialog = useRef<HTMLDialogElement>(null),
-    stage = useRef<HTMLDivElement>(null);
+    stage = useRef<HTMLDivElement>(null),
+    pointers = useRef<Map<number, { x: number; y: number }>>(new Map()),
+    pinchDist = useRef<number | null>(null);
   useEffect(() => {
     const smooth = new Lenis({ autoRaf: true, lerp: 0.094 });
     lenis.current = smooth;
@@ -185,6 +192,15 @@ function App() {
       lenis.current?.start();
     }
   }, [panel]);
+  useEffect(() => {
+    drive.autoRotate = autoRotate;
+  }, [autoRotate]);
+  useEffect(() => {
+    drive.lightsOn = lightsOn;
+  }, [lightsOn]);
+  function adjustZoom(delta: number) {
+    drive.zoom = clampZoom(drive.zoom + delta);
+  }
   function go(target: ScrollTarget) {
     setPanel("");
     const isSection = target > Chapter.Collection;
@@ -258,15 +274,51 @@ function App() {
               className="turn"
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture(e.pointerId);
+                pointers.current.set(e.pointerId, {
+                  x: e.clientX,
+                  y: e.clientY,
+                });
+                drive.dragging = true;
+                if (pointers.current.size === 2) {
+                  const [a, b] = Array.from(pointers.current.values());
+                  pinchDist.current = Math.hypot(a.x - b.x, a.y - b.y);
+                }
               }}
               onPointerMove={(e) => {
-                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                if (!pointers.current.has(e.pointerId)) return;
+                pointers.current.set(e.pointerId, {
+                  x: e.clientX,
+                  y: e.clientY,
+                });
+                if (pointers.current.size === 2) {
+                  const [a, b] = Array.from(pointers.current.values());
+                  const dist = Math.hypot(a.x - b.x, a.y - b.y);
+                  if (pinchDist.current && dist > 0) {
+                    drive.zoom = clampZoom(
+                      drive.zoom * (pinchDist.current / dist),
+                    );
+                  }
+                  pinchDist.current = dist;
+                } else if (
+                  pointers.current.size === 1 &&
+                  e.currentTarget.hasPointerCapture(e.pointerId)
+                ) {
                   drive.yaw -= e.movementX * 0.01;
                   drive.pitch = Math.min(
                     0.34,
                     Math.max(-1, drive.pitch - e.movementY * 0.008),
                   );
                 }
+              }}
+              onPointerUp={(e) => {
+                pointers.current.delete(e.pointerId);
+                if (pointers.current.size < 2) pinchDist.current = null;
+                if (pointers.current.size === 0) drive.dragging = false;
+              }}
+              onPointerCancel={(e) => {
+                pointers.current.delete(e.pointerId);
+                if (pointers.current.size < 2) pinchDist.current = null;
+                if (pointers.current.size === 0) drive.dragging = false;
               }}
             />
           )}
@@ -393,15 +445,47 @@ function App() {
           </AnimatePresence>
           {act === Chapter.Collection && (
             <div className="orbitHint">
-              ↔ &nbsp; Drag to orbit{" "}
-              <button
-                onClick={() => {
-                  drive.pitch = drive.yaw = 0;
-                  drive.zoom = 1;
-                }}
-              >
-                Reset
-              </button>
+              <span className="orbitLabel">↔ &nbsp; Drag to orbit</span>
+              <div className="orbitControls">
+                <button
+                  type="button"
+                  aria-pressed={autoRotate}
+                  onClick={() => setAutoRotate((v) => !v)}
+                >
+                  Auto-rotate
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={lightsOn}
+                  onClick={() => setLightsOn((v) => !v)}
+                >
+                  Lights
+                </button>
+                <button
+                  type="button"
+                  aria-label="Zoom out"
+                  onClick={() => adjustZoom(0.15)}
+                >
+                  Zoom -
+                </button>
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  onClick={() => adjustZoom(-0.15)}
+                >
+                  Zoom +
+                </button>
+                <button
+                  type="button"
+                  className="orbitReset"
+                  onClick={() => {
+                    drive.pitch = drive.yaw = 0;
+                    drive.zoom = 1;
+                  }}
+                >
+                  Reset
+                </button>
+              </div>
             </div>
           )}
           <footer className="flex items-center justify-between">
