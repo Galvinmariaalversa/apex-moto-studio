@@ -22,6 +22,9 @@ export const drive = {
   yaw: 0,
   pitch: 0,
   zoom: 1,
+  autoRotate: false,
+  dragging: false,
+  lightsOn: true,
 };
 export const customModels: (string | null)[] = [null, null, null, null];
 export function useBikeModel(url: string) {
@@ -81,7 +84,7 @@ function Machine({ model, paint }: Props) {
     bike.children.forEach((o) => {
       if (o instanceof T.Mesh && o.material.name === "ignition")
         o.material.color.setScalar(
-          Math.max(0.02, 5 * (drive.intro - 0.42) * 2),
+          drive.lightsOn ? Math.max(0.02, 5 * (drive.intro - 0.42) * 2) : 0.02,
         );
     }),
   );
@@ -149,12 +152,16 @@ function Rig({ light, model }: Props) {
   useEffect(() => {
     lineCache.current.dirty = true;
   }, [size.width, size.height]);
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const { pos, look, up, sph, proj } = scratch;
     const s = drive.scroll,
       t = clock.elapsedTime,
       small = size.width / size.height < 1.08;
     const orbit = T.MathUtils.smoothstep(s, 3.5, 4);
+    if (drive.autoRotate && !drive.dragging && orbit > 0.01) {
+      drive.yaw += Math.min(delta, 0.05) * 0.35 * orbit;
+    }
+    drive.zoom = T.MathUtils.clamp(drive.zoom, 0.65, 1.45);
     positions.getPoint(s / 4, pos);
     targets.getPoint(s / 4, look);
     const offset = pos.sub(look);
