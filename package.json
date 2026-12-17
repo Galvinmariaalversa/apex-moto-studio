@@ -7,7 +7,7 @@
     "test": "tsc bike.ts --outDir .vite/test --module ESNext --moduleResolution Bundler --target ES2022 --skipLibCheck && node --test tests/bike.test.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check --end-of-line auto ."
   },
   "keywords": [],
   "author": "",
