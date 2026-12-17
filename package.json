@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "tsc bike.ts --outDir .vite/test --module ESNext --moduleResolution Bundler --target ES2022 --skipLibCheck && node --test tests/bike.test.mjs",
+    "test": "tsc src/bike.ts src/data/bikes.ts --outDir .vite/test --module ESNext --moduleResolution Bundler --target ES2022 --skipLibCheck && node --test tests",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "format:check": "prettier --check --end-of-line auto ."
